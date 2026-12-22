@@ -2,10 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  Activity, ArrowDown, ArrowUp, Bell, CalendarDays, Check, CheckCheck, ChevronDown,
-  ChevronLeft, ChevronRight, CircleHelp, Command, Ellipsis, Filter, FolderKanban,
-  LayoutDashboard, List, LogOut, Menu, Plus, Search, Settings2, SlidersHorizontal,
-  Sparkles, Users, X
+  Activity, Bell, CalendarDays, Check, CheckCheck, ChevronDown, ChevronRight,
+  CircleHelp, Command, Ellipsis, FolderKanban, LayoutDashboard, List, Menu, Plus,
+  Search, Settings2, X
 } from "lucide-react";
 import { filterTasks, getProgress, initialTasks, moveTask, statusLabels, type Priority, type Task, type TaskStatus } from "@/lib/tasks";
 
