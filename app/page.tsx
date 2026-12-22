@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { filterTasks, getProgress, initialTasks, moveTask, statusLabels, type Priority, type Task, type TaskStatus } from "@/lib/tasks";
 
-const people = ["You", "Maya Chen", "Jordan Lee", "Alex Morgan"];
+const people = ["You"];
 const columns: TaskStatus[] = ["todo", "in-progress", "done"];
 const today = "2026-12-22";
 
@@ -60,7 +60,7 @@ export default function Home() {
 
   useEffect(() => {
     try {
-      const stored = window.localStorage.getItem("buildtogether.tasks.v1");
+      const stored = window.localStorage.getItem("buildtogether.tasks.v2");
       if (stored) {
         const parsed: unknown = JSON.parse(stored);
         if (Array.isArray(parsed)) setTasks(parsed as Task[]);
@@ -74,7 +74,7 @@ export default function Home() {
 
   useEffect(() => {
     if (ready) {
-      try { window.localStorage.setItem("buildtogether.tasks.v1", JSON.stringify(tasks)); }
+      try { window.localStorage.setItem("buildtogether.tasks.v2", JSON.stringify(tasks)); }
       catch { setNotice("Browser storage is full. Your latest changes may not persist."); }
     }
   }, [tasks, ready]);
@@ -105,7 +105,7 @@ export default function Home() {
       setNotice("Task updated.");
     } else {
       const nextNumber = Math.max(104, ...tasks.map((task) => Number(task.id.replace("BT-", "")) || 0)) + 1;
-      const newTask: Task = { ...form, title, id: `BT-${nextNumber}`, project: "Website redesign", createdAt: new Date().toISOString().slice(0, 10) };
+      const newTask: Task = { ...form, title, id: `BT-${nextNumber}`, project: "My project", createdAt: new Date().toISOString().slice(0, 10) };
       setTasks((current) => [newTask, ...current]);
       setNotice("Task created.");
     }
@@ -142,7 +142,7 @@ export default function Home() {
           </nav>
           <div className="mt-7 px-3">
             <div className="flex items-center justify-between px-3 pb-2"><p className="text-[10px] font-semibold uppercase tracking-[.12em] text-slate-400">Your projects</p><button onClick={openNew} aria-label="Add task" className="rounded p-1 text-slate-400 hover:bg-slate-100"><Plus size={14} /></button></div>
-            <button className="flex w-full items-center gap-2 rounded-md bg-slate-50 px-3 py-2 text-left text-xs font-medium text-slate-700"><span className="h-2 w-2 rounded-full bg-indigo-500" />Website redesign<span className="ml-auto text-[10px] text-slate-400">6</span></button>
+            <button className="flex w-full items-center gap-2 rounded-md bg-slate-50 px-3 py-2 text-left text-xs font-medium text-slate-700"><span className="h-2 w-2 rounded-full bg-indigo-500" />My project<span className="ml-auto text-[10px] text-slate-400">6</span></button>
           </div>
           <div className="mt-auto border-t border-line p-3">
             <button className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-xs text-slate-600 hover:bg-slate-50"><Settings2 size={16} />Settings</button>
@@ -171,7 +171,7 @@ export default function Home() {
             </section>
 
             <section className="mt-5 rounded-lg border border-line bg-white p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-sm font-semibold">Website redesign</h2><p className="mt-1 text-xs text-muted">Project progress</p></div><div className="flex items-center gap-2"><div className="flex -space-x-2">{people.slice(1).map((person) => <span key={person} className="rounded-full border-2 border-white"><Avatar name={person} small /></span>)}</div><span className="ml-1 text-[11px] text-muted">3 members</span></div></div>
+              <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-sm font-semibold">My project</h2><p className="mt-1 text-xs text-muted">Project progress</p></div><div className="flex items-center gap-2"><Avatar name="You" small /><span className="text-[11px] text-muted">Personal project</span></div></div>
               <div className="mt-4 flex items-center gap-4"><div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-accent transition-all" style={{ width: `${progress}%` }} /></div><span className="w-9 text-right text-xs font-semibold tabular-nums">{progress}%</span></div>
             </section>
 
