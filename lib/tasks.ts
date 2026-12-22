@@ -47,11 +47,4 @@ export function moveTask(tasks: Task[], taskId: string, status: TaskStatus): Tas
   return tasks.map((task) => (task.id === taskId ? { ...task, status } : task));
 }
 
-export const initialTasks: Task[] = [
-  { id: "BT-104", title: "Finalize onboarding flow", description: "Review the first-time workspace experience and tighten the empty states.", status: "in-progress", priority: "High", assignee: "Maya Chen", dueDate: "2026-12-24", project: "Website redesign", createdAt: "2026-12-16" },
-  { id: "BT-103", title: "Audit mobile navigation", description: "Check the sidebar and project switcher at tablet and phone widths.", status: "todo", priority: "Medium", assignee: "Jordan Lee", dueDate: "2026-12-27", project: "Website redesign", createdAt: "2026-12-15" },
-  { id: "BT-102", title: "Prepare component inventory", description: "Document reusable buttons, inputs, dialogs, and table patterns.", status: "done", priority: "Low", assignee: "Alex Morgan", dueDate: "2026-12-20", project: "Website redesign", createdAt: "2026-12-12" },
-  { id: "BT-101", title: "Set up project foundations", description: "Agree on conventions, tooling, and the initial folder structure.", status: "done", priority: "High", assignee: "You", dueDate: "2026-12-19", project: "Website redesign", createdAt: "2026-12-10" },
-  { id: "BT-100", title: "Collect stakeholder feedback", description: "Group early feedback into clear themes and follow-up actions.", status: "todo", priority: "Medium", assignee: "Maya Chen", dueDate: "2026-12-29", project: "Website redesign", createdAt: "2026-12-09" },
-  { id: "BT-099", title: "Write release checklist", description: "Create a short checklist for the next internal release.", status: "in-progress", priority: "Low", assignee: "You", dueDate: "2026-12-26", project: "Website redesign", createdAt: "2026-12-08" }
-];
+export const initialTasks: Task[] = [];
