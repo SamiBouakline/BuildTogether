@@ -5,7 +5,7 @@ import type { Session } from "@supabase/supabase-js";
 import {
   Activity, CalendarDays, Check, CheckCheck, ChevronRight,
   Command, Copy, FolderKanban, LayoutDashboard, List, LogOut,
-  Plus, Search, Users, X
+  Plus, Search, Settings2, Users, X
 } from "lucide-react";
 import { getDefaultDueDate, getOverdueCount, getProgress, getTodayLocalDate, statusLabels, type Priority, type Task, type TaskStatus } from "@/lib/tasks";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -158,15 +158,17 @@ export default function Home() {
     setError("");
   }, [supabase]);
 
+  const workspaceId = workspace?.id;
+  const userId = user?.id;
   useEffect(() => {
-    if (!workspace || !supabase || !user) return;
-    void loadWorkspaceData(workspace.id);
-    const channel = supabase.channel(`workspace-tasks-${workspace.id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "tasks", filter: `workspace_id=eq.${workspace.id}` }, () => { void loadWorkspaceData(workspace.id); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "workspace_members", filter: `workspace_id=eq.${workspace.id}` }, () => { void loadWorkspaceData(workspace.id); })
+    if (!workspaceId || !supabase || !userId) return;
+    void loadWorkspaceData(workspaceId);
+    const channel = supabase.channel(`workspace-tasks-${workspaceId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "tasks", filter: `workspace_id=eq.${workspaceId}` }, () => { void loadWorkspaceData(workspaceId); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "workspace_members", filter: `workspace_id=eq.${workspaceId}` }, () => { void loadWorkspaceData(workspaceId); })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [workspace?.id, supabase, user?.id, loadWorkspaceData]);
+  }, [workspaceId, supabase, userId, loadWorkspaceData]);
 
   const filtered = useMemo(() => tasks.filter((task) => {
     const term = query.trim().toLowerCase();
