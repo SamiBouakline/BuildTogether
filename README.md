@@ -1,27 +1,31 @@
 # BuildTogether
 
-A focused workspace for small teams to plan work, track progress, and keep projects moving.
+A clean, local-first project workspace for organizing tasks and tracking progress.
 
-## What it includes
+## Features
 
-- A project workspace with an overview, task board, and task list.
-- Create, edit, assign, prioritize, and complete tasks.
-- Search and filter tasks by status, priority, and assignee.
-- A lightweight activity feed and project progress summary.
+- Task board with To do, In progress, and Done columns.
+- List view for scanning tasks in a compact layout.
+- Create, edit, and delete tasks with descriptions, assignees, priority, due dates, and status.
+- Search by task title, description, assignee, or task ID.
+- Combine status and priority filters.
+- Workspace overview with completion progress and overdue-task counts.
+- Browser-local persistence across refreshes.
+- Keyboard shortcut: `Ctrl + K` (Windows/Linux) or `⌘ + K` (Mac) focuses task search.
 - Responsive layout for desktop and smaller screens.
-- Local browser persistence so changes remain after refresh on the same browser.
 
 ## Tech stack
 
-- Next.js 14 (App Router)
+- Next.js 15.5.28 (App Router)
 - React 18 and TypeScript
 - Tailwind CSS
 - Lucide icons
-- Vitest for unit tests
+- Vitest
+- GitHub Actions for linting, type checking, tests, and production builds
 
 ## Run locally
 
-Requirements: Node.js 18.17 or later and npm.
+Requirements: Node.js 20 or later and npm.
 
 ```bash
 git clone https://github.com/SamiBouakline/BuildTogether.git
@@ -42,19 +46,21 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm test` | Run unit tests |
 | `npm run build` | Create a production build |
 
-## Data and scope
+## Data model and current scope
 
-This first version is a **local-first frontend prototype**. Projects, tasks, and activity are stored in the browser's local storage. There is no account system, shared database, server-side authorization, or cross-device synchronization yet. The sample workspace is seeded locally on first visit, and the app can be reset from the workspace menu.
+BuildTogether is currently a **single-user, local-first prototype**. Tasks are stored in the browser's local storage and remain available after refresh in that same browser. The current assignee list contains only the local user.
+
+There is no authentication, shared database, server-side authorization, multi-user collaboration, or cross-device synchronization. Clearing the workspace from Settings removes the tasks stored in the current browser. This project does not claim to provide real-time team collaboration yet.
 
 ## Project structure
 
 ```
-app/                 App Router entry point and global styles
-components/          Workspace UI and task interactions
-lib/                 Types, sample data, and storage helpers
-tests/               Unit tests for core task utilities
+app/                 Next.js App Router page, layout, and global styles
+lib/tasks.ts         Task types, validation, filtering, date, and progress helpers
+tests/               Unit tests for task utilities
+.github/workflows/    Continuous integration workflow
 ```
 
 ## License
 
-No license has been selected yet. All rights reserved by default.
+No license has been selected. All rights reserved by default.
