@@ -6,11 +6,10 @@ import {
   CircleHelp, Command, Ellipsis, FolderKanban, LayoutDashboard, List, Menu, Plus,
   Search, Settings2, X
 } from "lucide-react";
-import { filterTasks, getProgress, initialTasks, moveTask, statusLabels, type Priority, type Task, type TaskStatus } from "@/lib/tasks";
+import { deleteTask, filterTasks, getDefaultDueDate, getProgress, getTodayLocalDate, initialTasks, isTaskArray, moveTask, statusLabels, type Priority, type Task, type TaskStatus } from "@/lib/tasks";
 
 const people = ["You"];
 const columns: TaskStatus[] = ["todo", "in-progress", "done"];
-const today = "2026-12-22";
 
 function Avatar({ name, small = false }: { name: string; small?: boolean }) {
   const initials = name === "You" ? "YO" : name.split(" ").map((part) => part[0]).join("").slice(0, 2);
@@ -48,6 +47,8 @@ function TaskCard({ task, onEdit, onMove }: { task: Task; onEdit: (task: Task) =
 export default function Home() {
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
   const [ready, setReady] = useState(false);
+  const [today, setToday] = useState("");
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [statusFilter, setStatusFilter] = useState<TaskStatus | "all">("all");
@@ -57,20 +58,29 @@ export default function Home() {
   const [editing, setEditing] = useState<Task | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
   const [notice, setNotice] = useState("");
-  const [form, setForm] = useState({ title: "", description: "", assignee: "You", priority: "Medium" as Priority, dueDate: "2026-12-29", status: "todo" as TaskStatus });
+  const [form, setForm] = useState({ title: "", description: "", assignee: "You", priority: "Medium" as Priority, dueDate: getDefaultDueDate(), status: "todo" as TaskStatus });
 
   useEffect(() => {
+    setToday(getTodayLocalDate());
     try {
       const stored = window.localStorage.getItem("buildtogether.tasks.v2");
       if (stored) {
         const parsed: unknown = JSON.parse(stored);
-        if (Array.isArray(parsed)) setTasks(parsed as Task[]);
+        if (isTaskArray(parsed)) setTasks(parsed);
+        else setNotice("Saved workspace data was invalid. Start with a clean task list.");
       }
     } catch {
-      setNotice("Saved workspace data could not be read. Your sample tasks are shown.");
-    } finally {
-      setReady(true);
+      setNotice("Saved workspace data could not be read. Start with a clean task list.");
+    } finally { setReady(true); }
+  }, []);
+
+  useEffect(() => {
+    function handleShortcut(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); searchInputRef.current?.focus(); searchInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      if (event.key === "Escape") { setModalOpen(false); setSettingsOpen(false); }
     }
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
   }, []);
 
   useEffect(() => {
@@ -113,6 +123,11 @@ export default function Home() {
     setModalOpen(false);
   }
 
+  function removeTask(task: Task) {
+    if (!window.confirm(`Delete “${task.title}”? This cannot be undone.`)) return;
+    setTasks((current) => deleteTask(current, task.id)); setModalOpen(false); setEditing(null); setNotice("Task deleted.");
+  }
+
   function changeStatus(task: Task, status: TaskStatus) {
     setTasks((current) => moveTask(current, task.id, status));
     setNotice(`Moved “${task.title}” to ${statusLabels[status].toLowerCase()}.`);
@@ -143,11 +158,11 @@ export default function Home() {
           </nav>
           <div className="mt-7 px-3">
             <div className="flex items-center justify-between px-3 pb-2"><p className="text-[10px] font-semibold uppercase tracking-[.12em] text-slate-400">Your projects</p><button onClick={openNew} aria-label="Add task" className="rounded p-1 text-slate-400 hover:bg-slate-100"><Plus size={14} /></button></div>
-            <button className="flex w-full items-center gap-2 rounded-md bg-slate-50 px-3 py-2 text-left text-xs font-medium text-slate-700"><span className="h-2 w-2 rounded-full bg-indigo-500" />My project<span className="ml-auto text-[10px] text-slate-400">6</span></button>
+            <button className="flex w-full items-center gap-2 rounded-md bg-slate-50 px-3 py-2 text-left text-xs font-medium text-slate-700"><span className="h-2 w-2 rounded-full bg-indigo-500" />My project<span className="ml-auto text-[10px] text-slate-400">{tasks.length}</span></button>
           </div>
           <div className="mt-auto border-t border-line p-3">
-            <button className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-xs text-slate-600 hover:bg-slate-50"><Settings2 size={16} />Settings</button>
-            <button className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-xs text-slate-600 hover:bg-slate-50"><CircleHelp size={16} />Help & feedback</button>
+            <button onClick={() => setSettingsOpen(true)} className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-xs text-slate-600 hover:bg-slate-50"><Settings2 size={16} />Settings</button>
+            <button onClick={() => setNotice("Tip: use Ctrl/⌘ + K to search. Open a task to edit or delete it.")} className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-xs text-slate-600 hover:bg-slate-50"><CircleHelp size={16} />Help & feedback</button>
             <div className="mt-3 flex items-center gap-2 border-t border-line px-2 pt-3"><Avatar name="You" /><div className="min-w-0 flex-1"><p className="text-xs font-semibold">Sami Bouakline</p><p className="mt-0.5 text-[10px] text-muted">Personal workspace</p></div><Ellipsis size={17} className="text-slate-400" /></div>
           </div>
         </aside>
@@ -155,20 +170,20 @@ export default function Home() {
         <main className="min-w-0 flex-1">
           <header className="flex h-[68px] items-center justify-between border-b border-line bg-white px-5 md:px-8">
             <div className="flex items-center gap-3"><button aria-label="Open navigation" onClick={() => setMobileNav(true)} className="text-slate-500 md:hidden"><Menu size={19} /></button><span className="text-xs text-muted">Workspace</span><ChevronRight size={13} className="text-slate-300" /><span className="text-xs font-semibold">Overview</span></div>
-            <div className="flex items-center gap-2"><button onClick={() => { searchInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); searchInputRef.current?.focus(); }} className="hidden items-center gap-2 rounded-md border border-line px-3 py-2 text-[11px] text-slate-500 hover:bg-slate-50 sm:flex"><Search size={13} />Search<span className="ml-4 rounded border border-line px-1 py-0.5 text-[9px]">⌘ K</span></button><button aria-label="Notifications" className="relative rounded-md p-2 text-slate-500 hover:bg-slate-50"><Bell size={17} /><span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-indigo-500" /></button><Avatar name="You" /></div>
+            <div className="flex items-center gap-2"><button onClick={() => { searchInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); searchInputRef.current?.focus(); }} className="hidden items-center gap-2 rounded-md border border-line px-3 py-2 text-[11px] text-slate-500 hover:bg-slate-50 sm:flex"><Search size={13} />Search<span className="ml-4 rounded border border-line px-1 py-0.5 text-[9px]">⌘ K</span></button><button aria-label="Notifications" onClick={() => setNotice(tasks.length ? `${tasks.filter((task) => task.status !== "done").length} open task(s) in this workspace.` : "You are all caught up. Create a task to get started.")} className="rounded-md p-2 text-slate-500 hover:bg-slate-50"><Bell size={17} /></button><Avatar name="You" /></div>
           </header>
 
           <div className="mx-auto max-w-[1440px] px-5 py-7 md:px-8 md:py-9">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div><p className="text-xs font-medium text-muted">Tuesday, December 22, 2026</p><h1 className="mt-2 text-[25px] font-semibold tracking-tight text-ink">Good morning, Sami</h1><p className="mt-1.5 text-sm text-muted">Here’s what’s happening across your workspace.</p></div>
+              <div><p className="text-xs font-medium text-muted">{today ? new Date(`${today}T12:00:00`).toLocaleDateString("en-CA", { weekday: "long", year: "numeric", month: "long", day: "numeric" }) : "Your workspace"}</p><h1 className="mt-2 text-[25px] font-semibold tracking-tight text-ink">Good morning, Sami</h1><p className="mt-1.5 text-sm text-muted">Here’s what’s happening across your workspace.</p></div>
               <button onClick={openNew} className="inline-flex h-9 items-center justify-center gap-2 self-start rounded-md bg-ink px-3.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-700 sm:self-auto"><Plus size={15} />New task</button>
             </div>
 
             <section className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-lg border border-line bg-white p-4"><div className="flex items-center justify-between"><span className="text-xs text-muted">Total tasks</span><span className="rounded-md bg-slate-50 p-2 text-slate-500"><CheckCheck size={15} /></span></div><div className="mt-3 flex items-end gap-2"><span className="text-[26px] font-semibold tracking-tight">{tasks.length}</span><span className="pb-1 text-[11px] text-muted">in this project</span></div></div>
+              <div className="rounded-lg border border-line bg-white p-4"><div className="flex items-center justify-between"><span className="text-xs text-muted">Total tasks</span><span className="rounded-md bg-slate-50 p-2 text-slate-500"><CheckCheck size={15} /></span></div><div className="mt-3 flex items-end gap-2"><span className="text-[26px] font-semibold tracking-tight">{tasks.length}</span><span className="pb-1 text-[11px] text-muted">in this workspace</span></div></div>
               <div className="rounded-lg border border-line bg-white p-4"><div className="flex items-center justify-between"><span className="text-xs text-muted">Completed</span><span className="rounded-md bg-emerald-50 p-2 text-emerald-700"><Check size={15} /></span></div><div className="mt-3 flex items-end gap-2"><span className="text-[26px] font-semibold tracking-tight">{completed}</span><span className="pb-1 text-[11px] text-muted">of {tasks.length} tasks</span></div></div>
               <div className="rounded-lg border border-line bg-white p-4"><div className="flex items-center justify-between"><span className="text-xs text-muted">In progress</span><span className="rounded-md bg-indigo-50 p-2 text-accent"><Activity size={15} /></span></div><div className="mt-3 flex items-end gap-2"><span className="text-[26px] font-semibold tracking-tight">{tasks.filter((task) => task.status === "in-progress").length}</span><span className="pb-1 text-[11px] text-muted">being worked on</span></div></div>
-              <div className="rounded-lg border border-line bg-white p-4"><div className="flex items-center justify-between"><span className="text-xs text-muted">Overdue</span><span className="rounded-md bg-rose-50 p-2 text-rose-700"><CalendarDays size={15} /></span></div><div className="mt-3 flex items-end gap-2"><span className="text-[26px] font-semibold tracking-tight">{overdue}</span><span className="pb-1 text-[11px] text-muted">need attention</span></div></div>
+              <div className="rounded-lg border border-line bg-white p-4"><div className="flex items-center justify-between"><span className="text-xs text-muted">Overdue</span><span className="rounded-md bg-rose-50 p-2 text-rose-700"><CalendarDays size={15} /></span></div><div className="mt-3 flex items-end gap-2"><span className="text-[26px] font-semibold tracking-tight">{overdue}</span><span className="pb-1 text-[11px] text-muted">past their due date</span></div></div>
             </section>
 
             <section className="mt-5 rounded-lg border border-line bg-white p-5">
@@ -193,7 +208,9 @@ export default function Home() {
 
       {notice && <div role="status" className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-lg border border-line bg-white px-4 py-3 text-xs shadow-soft"><Check size={14} className="text-emerald-600" />{notice}<button onClick={() => setNotice("")} aria-label="Dismiss notification" className="ml-2 text-slate-400"><X size={14} /></button></div>}
 
-      {modalOpen && <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setModalOpen(false); }} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 p-4"><form onSubmit={saveTask} className="w-full max-w-[480px] rounded-xl border border-line bg-white p-5 shadow-2xl"><div className="flex items-start justify-between"><div><h2 className="text-base font-semibold">{editing ? "Edit task" : "Create a task"}</h2><p className="mt-1 text-xs text-muted">Add the details your team needs to get moving.</p></div><button type="button" onClick={() => setModalOpen(false)} aria-label="Close dialog" className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100"><X size={17} /></button></div><div className="mt-5 space-y-4"><label className="block"><span className="mb-1.5 block text-xs font-medium">Task name <span className="text-rose-500">*</span></span><input autoFocus required maxLength={90} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="e.g. Review landing page copy" className="h-10 w-full rounded-md border border-line px-3 text-xs outline-none focus:border-indigo-300" /></label><label className="block"><span className="mb-1.5 block text-xs font-medium">Description</span><textarea maxLength={300} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} rows={3} placeholder="Add a little context..." className="w-full resize-none rounded-md border border-line px-3 py-2.5 text-xs outline-none focus:border-indigo-300" /></label><div className="grid grid-cols-2 gap-3"><label><span className="mb-1.5 block text-xs font-medium">Assignee</span><select value={form.assignee} onChange={(event) => setForm({ ...form, assignee: event.target.value })} className="h-10 w-full rounded-md border border-line bg-white px-2 text-xs">{people.map((person) => <option key={person}>{person}</option>)}</select></label><label><span className="mb-1.5 block text-xs font-medium">Priority</span><select value={form.priority} onChange={(event) => setForm({ ...form, priority: event.target.value as Priority })} className="h-10 w-full rounded-md border border-line bg-white px-2 text-xs"><option>Low</option><option>Medium</option><option>High</option></select></label></div><div className="grid grid-cols-2 gap-3"><label><span className="mb-1.5 block text-xs font-medium">Due date</span><input type="date" required value={form.dueDate} onChange={(event) => setForm({ ...form, dueDate: event.target.value })} className="h-10 w-full rounded-md border border-line px-2 text-xs" /></label><label><span className="mb-1.5 block text-xs font-medium">Status</span><select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value as TaskStatus })} className="h-10 w-full rounded-md border border-line bg-white px-2 text-xs">{columns.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select></label></div></div><div className="mt-6 flex justify-end gap-2 border-t border-line pt-4"><button type="button" onClick={() => setModalOpen(false)} className="h-9 rounded-md border border-line px-3 text-xs font-medium text-slate-600 hover:bg-slate-50">Cancel</button><button type="submit" className="h-9 rounded-md bg-ink px-4 text-xs font-semibold text-white hover:bg-slate-700">{editing ? "Save changes" : "Create task"}</button></div></form></div>}
+      {settingsOpen && <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false); }} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 p-4"><section role="dialog" aria-modal="true" aria-labelledby="settings-title" className="w-full max-w-[440px] rounded-xl border border-line bg-white p-5 shadow-2xl"><div className="flex items-center justify-between"><h2 id="settings-title" className="text-base font-semibold">Workspace settings</h2><button onClick={() => setSettingsOpen(false)} aria-label="Close settings" className="rounded p-1.5 text-slate-400 hover:bg-slate-100"><X size={17} /></button></div><p className="mt-2 text-xs leading-5 text-muted">Tasks are stored in this browser only. Clearing the workspace removes every task saved on this device.</p><div className="mt-5 flex justify-end"><button onClick={() => { if (window.confirm("Clear every task in this browser workspace? This cannot be undone.")) { setTasks([]); setSettingsOpen(false); setNotice("Workspace cleared."); } }} className="rounded-md border border-rose-200 px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50">Clear workspace</button></div></section></div>}
+
+      {modalOpen && <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setModalOpen(false); }} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 p-4"><form onSubmit={saveTask} className="w-full max-w-[480px] rounded-xl border border-line bg-white p-5 shadow-2xl"><div className="flex items-start justify-between"><div><h2 className="text-base font-semibold">{editing ? "Edit task" : "Create a task"}</h2><p className="mt-1 text-xs text-muted">Add the details your team needs to get moving.</p></div><button type="button" onClick={() => setModalOpen(false)} aria-label="Close dialog" className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100"><X size={17} /></button></div><div className="mt-5 space-y-4"><label className="block"><span className="mb-1.5 block text-xs font-medium">Task name <span className="text-rose-500">*</span></span><input autoFocus required maxLength={90} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="e.g. Review landing page copy" className="h-10 w-full rounded-md border border-line px-3 text-xs outline-none focus:border-indigo-300" /></label><label className="block"><span className="mb-1.5 block text-xs font-medium">Description</span><textarea maxLength={300} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} rows={3} placeholder="Add a little context..." className="w-full resize-none rounded-md border border-line px-3 py-2.5 text-xs outline-none focus:border-indigo-300" /></label><div className="grid grid-cols-2 gap-3"><label><span className="mb-1.5 block text-xs font-medium">Assignee</span><select value={form.assignee} onChange={(event) => setForm({ ...form, assignee: event.target.value })} className="h-10 w-full rounded-md border border-line bg-white px-2 text-xs">{people.map((person) => <option key={person}>{person}</option>)}</select></label><label><span className="mb-1.5 block text-xs font-medium">Priority</span><select value={form.priority} onChange={(event) => setForm({ ...form, priority: event.target.value as Priority })} className="h-10 w-full rounded-md border border-line bg-white px-2 text-xs"><option>Low</option><option>Medium</option><option>High</option></select></label></div><div className="grid grid-cols-2 gap-3"><label><span className="mb-1.5 block text-xs font-medium">Due date</span><input type="date" required value={form.dueDate} onChange={(event) => setForm({ ...form, dueDate: event.target.value })} className="h-10 w-full rounded-md border border-line px-2 text-xs" /></label><label><span className="mb-1.5 block text-xs font-medium">Status</span><select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value as TaskStatus })} className="h-10 w-full rounded-md border border-line bg-white px-2 text-xs">{columns.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select></label></div></div><div className="mt-6 flex justify-end gap-2 border-t border-line pt-4">{editing && <button type="button" onClick={() => removeTask(editing)} className="mr-auto h-9 rounded-md px-3 text-xs font-medium text-rose-600 hover:bg-rose-50">Delete task</button>}<button type="button" onClick={() => setModalOpen(false)} className="h-9 rounded-md border border-line px-3 text-xs font-medium text-slate-600 hover:bg-slate-50">Cancel</button><button type="submit" className="h-9 rounded-md bg-ink px-4 text-xs font-semibold text-white hover:bg-slate-700">{editing ? "Save changes" : "Create task"}</button></div></form></div>}
     </div>
   );
 }
