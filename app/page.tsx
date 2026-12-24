@@ -271,7 +271,7 @@ export default function Home() {
 
   if (authLoading) return <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-muted">Loading BuildTogether…</div>;
 
-  if (!session) {
+  if (!user) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
         <div className="w-full max-w-[420px] rounded-xl border border-line bg-white p-7 shadow-sm">
