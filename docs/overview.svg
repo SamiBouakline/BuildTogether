@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-labelledby="title desc">
+  <title id="title">BuildTogether</title>
+  <desc id="desc">A warm, understated workspace identity with an outline of the task board.</desc>
+  <rect width="1200" height="340" rx="16" fill="#f0efe7"/>
+  <path d="M0 292h1200" stroke="#d2d5c9"/>
+  <g transform="translate(55 48)" fill="#285747">
+    <path d="M0 0h17v12H0zM20 0h17v12H20zM0 15h17v12H0zM20 15h17v12H20z"/>
+  </g>
+  <text x="55" y="153" font-family="Georgia,serif" font-size="57" letter-spacing="-2.5" fill="#252b26">BuildTogether</text>
+  <text x="58" y="199" font-family="Segoe UI,Arial,sans-serif" font-size="22" fill="#626960">A workspace for planning and tracking team tasks.</text>
+  <g transform="translate(705 39)">
+    <rect width="445" height="235" rx="10" fill="#fff" stroke="#cdd1c5"/>
+    <path d="M10 0h425q10 0 10 10v38H0V10Q0 0 10 0" fill="#e4e9df"/>
+    <text x="17" y="30" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#252b26">Task board</text>
+    <path d="M148 48v187M296 48v187" stroke="#d9dbd1"/>
+    <g font-family="Segoe UI,Arial,sans-serif" font-size="13" font-weight="600" fill="#252b26">
+      <circle cx="17" cy="70" r="4" fill="#858d80"/><text x="27" y="75">To do</text>
+      <circle cx="165" cy="70" r="4" fill="#ae783d"/><text x="175" y="75">In progress</text>
+      <circle cx="313" cy="70" r="4" fill="#44775c"/><text x="323" y="75">Done</text>
+    </g>
+    <path d="M0 89h445" stroke="#d9dbd1"/>
+    <g fill="#626960" font-family="Segoe UI,Arial,sans-serif" font-size="12" text-anchor="middle">
+      <text x="74" y="163">No tasks yet</text><text x="222" y="163">No tasks yet</text><text x="370" y="163">No tasks yet</text>
+    </g>
+  </g>
+  <text x="58" y="321" font-family="Segoe UI,Arial,sans-serif" font-size="12" font-weight="600" letter-spacing="2" fill="#285747">NEXT.JS  /  TYPESCRIPT  /  SUPABASE</text>
+</svg>
