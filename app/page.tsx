@@ -144,21 +144,21 @@ export default function Home() {
             <button onClick={() => setMobileNav(false)} className="ml-auto text-slate-400 md:hidden" aria-label="Close menu"><X size={18} /></button>
           </div>
           <div className="px-3 pt-5">
-            <button className="flex w-full items-center gap-2 rounded-lg border border-line px-3 py-2.5 text-left hover:bg-slate-50">
+            <div className="flex w-full items-center gap-2 rounded-lg border border-line px-3 py-2.5 text-left">
               <span className="flex h-7 w-7 items-center justify-center rounded-md bg-indigo-50 text-accent"><FolderKanban size={15} /></span>
               <span className="min-w-0 flex-1"><span className="block text-xs font-semibold">Studio workspace</span><span className="mt-0.5 block text-[10px] text-muted">Free plan</span></span>
               <ChevronDown size={14} className="text-slate-400" />
-            </button>
+            </div>
           </div>
           <nav className="mt-6 px-3">
             <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[.12em] text-slate-400">Workspace</p>
-            <button className="flex w-full items-center gap-3 rounded-md bg-indigo-50 px-3 py-2.5 text-left text-xs font-semibold text-accent"><LayoutDashboard size={16} />Overview</button>
+            <div aria-current="page" className="flex w-full items-center gap-3 rounded-md bg-indigo-50 px-3 py-2.5 text-left text-xs font-semibold text-accent"><LayoutDashboard size={16} />Overview</div>
             <button onClick={() => { setView("board"); setMobileNav(false); }} className="mt-1 flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-xs text-slate-600 hover:bg-slate-50"><FolderKanban size={16} />Projects<span className="ml-auto text-[10px] text-slate-400">1</span></button>
             <button onClick={() => { setView("list"); setMobileNav(false); }} className="mt-1 flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-xs text-slate-600 hover:bg-slate-50"><List size={16} />My tasks<span className="ml-auto text-[10px] text-slate-400">{tasks.filter((task) => task.assignee === "You" && task.status !== "done").length}</span></button>
           </nav>
           <div className="mt-7 px-3">
             <div className="flex items-center justify-between px-3 pb-2"><p className="text-[10px] font-semibold uppercase tracking-[.12em] text-slate-400">Your projects</p><button onClick={openNew} aria-label="Add task" className="rounded p-1 text-slate-400 hover:bg-slate-100"><Plus size={14} /></button></div>
-            <button className="flex w-full items-center gap-2 rounded-md bg-slate-50 px-3 py-2 text-left text-xs font-medium text-slate-700"><span className="h-2 w-2 rounded-full bg-indigo-500" />My project<span className="ml-auto text-[10px] text-slate-400">{tasks.length}</span></button>
+            <div className="flex w-full items-center gap-2 rounded-md bg-slate-50 px-3 py-2 text-left text-xs font-medium text-slate-700"><span className="h-2 w-2 rounded-full bg-indigo-500" />My project<span className="ml-auto text-[10px] text-slate-400">{tasks.length}</span></div>
           </div>
           <div className="mt-auto border-t border-line p-3">
             <button onClick={() => setSettingsOpen(true)} className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-xs text-slate-600 hover:bg-slate-50"><Settings2 size={16} />Settings</button>
