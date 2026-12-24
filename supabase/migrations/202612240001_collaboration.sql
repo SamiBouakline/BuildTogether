@@ -1,8 +1,6 @@
 -- BuildTogether collaborative workspace schema.
 -- Run this migration in the Supabase SQL Editor before enabling the app.
 
-create extension if not exists pgcrypto;
-
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text not null,
@@ -135,7 +133,7 @@ returns text language plpgsql security definer set search_path = public as $$
 declare invite_code text;
 begin
   if not public.is_workspace_admin(p_workspace_id) then raise exception 'Only workspace admins can invite members'; end if;
-  invite_code := encode(gen_random_bytes(24), 'hex');
+  invite_code := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
   insert into public.workspace_invites(workspace_id, code, created_by)
   values (p_workspace_id, invite_code, auth.uid());
   return invite_code;
