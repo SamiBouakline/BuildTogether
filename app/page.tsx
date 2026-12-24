@@ -57,7 +57,7 @@ function TaskCard({ task, onEdit, onMove }: { task: AppTask; onEdit: (task: AppT
 }
 
 export default function Home() {
-  const [connectedMode, setConnectedMode] = useState(false);
+  const [connectedMode, setConnectedMode] = useState(true);
   const configured = Boolean(getSupabaseBrowserClient() || getSupabaseBrowserClientError());
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
