@@ -1,11 +1,11 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import type { Session, User } from "@supabase/supabase-js";
+import type { Session } from "@supabase/supabase-js";
 import {
-  Activity, Bell, CalendarDays, Check, CheckCheck, ChevronDown, ChevronRight,
-  CircleHelp, Command, Copy, FolderKanban, LayoutDashboard, List, LogOut,
-  Menu, Plus, Search, Settings2, Users, X
+  Activity, CalendarDays, Check, CheckCheck, ChevronRight,
+  Command, Copy, FolderKanban, LayoutDashboard, List, LogOut,
+  Plus, Search, Users, X
 } from "lucide-react";
 import { getDefaultDueDate, getOverdueCount, getProgress, getTodayLocalDate, statusLabels, type Priority, type Task, type TaskStatus } from "@/lib/tasks";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
