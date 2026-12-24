@@ -85,6 +85,12 @@ drop trigger if exists on_auth_user_created_profile on auth.users;
 create trigger on_auth_user_created_profile
 after insert on auth.users for each row execute function public.handle_new_user();
 
+-- Backfill accounts that existed before this migration was installed.
+insert into public.profiles (id, email, display_name)
+select id, coalesce(email, ''), coalesce(nullif(trim(raw_user_meta_data ->> 'display_name'), ''), split_part(coalesce(email, 'Member'), '@', 1))
+from auth.users
+on conflict (id) do update set email = excluded.email;
+
 create or replace function public.is_workspace_member(target_workspace uuid)
 returns boolean language sql stable security definer set search_path = public as $$
   select exists (
@@ -237,6 +243,12 @@ begin
     where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'tasks'
   ) then
     alter publication supabase_realtime add table public.tasks;
+  end if;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'workspace_members'
+  ) then
+    alter publication supabase_realtime add table public.workspace_members;
   end if;
 end;
 $$;
