@@ -68,6 +68,7 @@ export default function Home() {
   const [members, setMembers] = useState<Member[]>([]);
   const [tasks, setTasks] = useState<AppTask[]>([]);
   const [loadingData, setLoadingData] = useState(false);
+  const [realtimeConnected, setRealtimeConnected] = useState(false);
   const [today, setToday] = useState("");
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<TaskStatus | "all">("all");
@@ -166,8 +167,8 @@ export default function Home() {
     const channel = supabase.channel(`workspace-tasks-${workspaceId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "tasks", filter: `workspace_id=eq.${workspaceId}` }, () => { void loadWorkspaceData(workspaceId); })
       .on("postgres_changes", { event: "*", schema: "public", table: "workspace_members", filter: `workspace_id=eq.${workspaceId}` }, () => { void loadWorkspaceData(workspaceId); })
-      .subscribe();
-    return () => { void supabase.removeChannel(channel); };
+      .subscribe((status) => { setRealtimeConnected(status === "SUBSCRIBED"); });
+    return () => { setRealtimeConnected(false); void supabase.removeChannel(channel); };
   }, [workspaceId, supabase, userId, loadWorkspaceData]);
 
   const filtered = useMemo(() => tasks.filter((task) => {
@@ -312,7 +313,7 @@ export default function Home() {
         <main className="min-w-0 flex-1">
           <header className="flex h-[68px] items-center justify-between border-b border-line bg-white px-5 md:px-8">
             <div className="flex min-w-0 items-center gap-2"><select aria-label="Switch workspace" value={workspace?.id || ""} onChange={(event) => setWorkspace(workspaces.find((item) => item.id === event.target.value) || null)} className="max-w-[170px] truncate rounded-md border border-line bg-white px-2 py-1.5 text-xs font-medium md:hidden">{workspaces.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select><span className="hidden text-xs text-muted md:inline">{workspace?.name || "Workspace"}</span><ChevronRight size={13} className="text-slate-300" /><span className="text-xs font-semibold">Overview</span></div>
-            <div className="flex items-center gap-2"><span className="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-medium text-emerald-700 sm:inline-flex"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Live sync</span><button aria-label="Invite teammates" onClick={() => setModal("invite")} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs text-slate-600 hover:bg-slate-50"><Users size={14} /><span className="hidden sm:inline">Invite</span></button><button onClick={signOut} aria-label="Sign out" title="Sign out"><Avatar name={userName} /></button></div>
+            <div className="flex items-center gap-2"><span className={`hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-medium sm:inline-flex ${realtimeConnected ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}><span className={`h-1.5 w-1.5 rounded-full ${realtimeConnected ? "bg-emerald-500" : "bg-amber-500"}`} />{realtimeConnected ? "Live sync" : "Connecting"}</span><button aria-label="Invite teammates" onClick={() => setModal("invite")} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs text-slate-600 hover:bg-slate-50"><Users size={14} /><span className="hidden sm:inline">Invite</span></button><button onClick={signOut} aria-label="Sign out" title="Sign out"><Avatar name={userName} /></button></div>
           </header>
 
           <div className="mx-auto max-w-[1440px] px-5 py-7 md:px-8 md:py-9">
