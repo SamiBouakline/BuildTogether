@@ -7,17 +7,14 @@ import {
   Command, Copy, FolderKanban, LayoutDashboard, List, LogOut,
   Plus, Search, Settings2, Users, X
 } from "lucide-react";
-import { getDefaultDueDate, getOverdueCount, getProgress, getTodayLocalDate, statusLabels, type Priority, type Task, type TaskStatus } from "@/lib/tasks";
+import { getDefaultDueDate, getOverdueCount, getProgress, getTodayLocalDate, statusLabels, type Priority, type TaskStatus } from "@/lib/tasks";
+import { mapSharedTask, type DbTask, type SharedTask } from "@/lib/shared-workspace";
 import { getSupabaseBrowserClient, getSupabaseBrowserClientError } from "@/lib/supabase/client";
 import DemoWorkspace from "@/components/demo-workspace";
 
 type Workspace = { id: string; name: string; owner_id: string; role: "owner" | "admin" | "member" };
 type Member = { id: string; email: string; displayName: string; role: string };
-type DbTask = {
-  id: string; workspace_id: string; title: string; description: string; status: TaskStatus;
-  priority: Priority; assignee_id: string | null; due_date: string; created_at: string;
-};
-type AppTask = Task & { assigneeId: string | null };
+type AppTask = SharedTask;
 
 const columns: TaskStatus[] = ["todo", "in-progress", "done"];
 
@@ -166,11 +163,7 @@ function ConnectedWorkspace({ onDemo }: { onDemo: () => void }) {
     const { data: taskRows, error: taskError } = await supabase.from("tasks").select("*").eq("workspace_id", workspaceId).order("created_at", { ascending: false });
     if (taskError) { setError(taskError.message); setLoadingData(false); return; }
     const nameById = new Map((memberRows || []).map((row) => [row.user_id, profileById.get(row.user_id)?.display_name || profileById.get(row.user_id)?.email?.split("@")[0] || "Unassigned"]));
-    setTasks(((taskRows || []) as DbTask[]).map((row) => ({
-      id: row.id, title: row.title, description: row.description, status: row.status,
-      priority: row.priority, assignee: row.assignee_id ? nameById.get(row.assignee_id) || "Member" : "Unassigned",
-      assigneeId: row.assignee_id, dueDate: row.due_date, project: workspaceId, createdAt: row.created_at
-    })));
+    setTasks(((taskRows || []) as DbTask[]).map((row) => mapSharedTask(row, nameById))); 
     setLoadingData(false);
     setError("");
   }, [supabase]);
@@ -186,6 +179,23 @@ function ConnectedWorkspace({ onDemo }: { onDemo: () => void }) {
       .subscribe((status) => { setRealtimeConnected(status === "SUBSCRIBED"); });
     return () => { setRealtimeConnected(false); void supabase.removeChannel(channel); };
   }, [workspaceId, supabase, userId, loadWorkspaceData]);
+
+  // Refresh when a device returns to the app, and periodically if the live
+  // connection is unavailable. This also catches changes made while offline.
+  useEffect(() => {
+    if (!workspaceId || !supabase || !userId) return;
+    const refresh = () => {
+      if (document.visibilityState === "visible") void loadWorkspaceData(workspaceId);
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    const interval = realtimeConnected ? undefined : window.setInterval(refresh, 30000);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+      if (interval !== undefined) window.clearInterval(interval);
+    };
+  }, [workspaceId, supabase, userId, loadWorkspaceData, realtimeConnected]);
 
   const filtered = useMemo(() => tasks.filter((task) => {
     const term = query.trim().toLowerCase();
