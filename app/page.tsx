@@ -8,7 +8,7 @@ import {
   Plus, Search, Settings2, Users, X
 } from "lucide-react";
 import { getDefaultDueDate, getOverdueCount, getProgress, getTodayLocalDate, statusLabels, type Priority, type Task, type TaskStatus } from "@/lib/tasks";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { getSupabaseBrowserClient, getSupabaseBrowserClientError } from "@/lib/supabase/client";
 import DemoWorkspace from "@/components/demo-workspace";
 
 type Workspace = { id: string; name: string; owner_id: string; role: "owner" | "admin" | "member" };
@@ -58,7 +58,7 @@ function TaskCard({ task, onEdit, onMove }: { task: AppTask; onEdit: (task: AppT
 
 export default function Home() {
   const [connectedMode, setConnectedMode] = useState(false);
-  const configured = Boolean(getSupabaseBrowserClient());
+  const configured = Boolean(getSupabaseBrowserClient() || getSupabaseBrowserClientError());
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.has("code") || window.location.hash.includes("access_token=")) setConnectedMode(true);
@@ -71,6 +71,7 @@ export default function Home() {
 
 function ConnectedWorkspace({ onDemo }: { onDemo: () => void }) {
   const supabase = getSupabaseBrowserClient();
+  const supabaseInitializationError = getSupabaseBrowserClientError();
   const [session, setSession] = useState<Session | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
@@ -283,7 +284,7 @@ function ConnectedWorkspace({ onDemo }: { onDemo: () => void }) {
   }
 
   if (!supabase) {
-    return <SetupScreen />;
+    return <SetupScreen error={supabaseInitializationError} onDemo={onDemo} />;
   }
 
   if (authLoading) return <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-muted">Loading BuildTogether…</div>;
@@ -395,6 +396,6 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   return <dialog ref={ref} aria-label={title} onCancel={onClose} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }} className="demo-dialog"><div className="mb-5 flex items-center justify-between"><h2 className="text-base font-semibold">{title}</h2><button onClick={onClose} aria-label="Close dialog" className="rounded p-1.5 text-slate-400 hover:bg-slate-100"><X size={17} /></button></div>{children}</dialog>;
 }
 
-function SetupScreen() {
-  return <main className="flex min-h-screen items-center justify-center bg-canvas px-5"><div className="max-w-lg rounded-xl border border-line bg-white p-7"><div className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-ink text-white"><Command size={18} /></span><strong>BuildTogether</strong></div><h1 className="mt-6 text-xl font-semibold">Connect your Supabase project</h1><p className="mt-2 text-sm leading-6 text-muted">The collaborative version needs a Supabase project. Copy <code>.env.example</code> to <code>.env.local</code>, then add your project URL and publishable/anon key. Follow the README to run the database migration before signing in.</p><p className="mt-4 text-xs text-muted">No service-role key belongs in the browser or in your public environment variables.</p></div></main>;
+function SetupScreen({ error, onDemo }: { error: string | null; onDemo: () => void }) {
+  return <main className="flex min-h-screen items-center justify-center bg-canvas px-5"><div className="w-full max-w-lg rounded-xl border border-line bg-white p-7 shadow-sm"><div className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-ink text-white"><Command size={18} /></span><strong>BuildTogether</strong></div><h1 className="mt-6 text-xl font-semibold">Connect your Supabase project</h1><p className="mt-2 text-sm leading-6 text-muted">The collaborative version needs a Supabase project. Add your project URL and publishable/anon key to <code>.env.local</code>, then restart the development server.</p>{error ? <div role="alert" className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs leading-5 text-rose-800"><strong>Supabase configuration issue</strong><p className="mt-1">{error}</p></div> : <p className="mt-4 rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">Environment variables are missing. Check that both NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are set.</p>}<p className="mt-4 text-xs text-muted">Use only the publishable key or legacy anon key here. Never put a service-role key in browser code or commit it to Git.</p><button onClick={onDemo} className="mt-4 text-sm font-semibold text-accent">Return to local workspace</button></div></main>;
 }
