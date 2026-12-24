@@ -201,7 +201,7 @@ function ConnectedWorkspace({ onDemo }: { onDemo: () => void }) {
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!supabase) return; setError(""); setNotice("");
     if (authMode === "signup") {
-      const { data, error: signUpError } = await supabase.auth.signUp({ email: authEmail.trim(), password: authPassword, options: { data: { display_name: displayName.trim() || authEmail.split("@")[0] } } });
+      const { data, error: signUpError } = await supabase.auth.signUp({ email: authEmail.trim(), password: authPassword, options: { emailRedirectTo: window.location.origin, data: { display_name: displayName.trim() || authEmail.split("@")[0] } } });
       if (signUpError) setError(signUpError.message);
       else if (!data.session) setNotice("Account created. Check your email to confirm your address, then sign in.");
       else setNotice("Account created. Setting up your workspace…");
