@@ -6,7 +6,7 @@ import {
   CircleHelp, Command, Ellipsis, FolderKanban, LayoutDashboard, List, Menu, Plus,
   Search, Settings2, X
 } from "lucide-react";
-import { deleteTask, filterTasks, getDefaultDueDate, getProgress, getTodayLocalDate, initialTasks, isTaskArray, moveTask, statusLabels, type Priority, type Task, type TaskStatus } from "@/lib/tasks";
+import { deleteTask, filterTasks, getDefaultDueDate, getOverdueCount, getProgress, getTodayLocalDate, initialTasks, isTaskArray, moveTask, statusLabels, type Priority, type Task, type TaskStatus } from "@/lib/tasks";
 
 const people = ["You"];
 const columns: TaskStatus[] = ["todo", "in-progress", "done"];
@@ -93,7 +93,7 @@ export default function Home() {
   const filtered = useMemo(() => filterTasks(tasks, query, statusFilter, priorityFilter), [tasks, query, statusFilter, priorityFilter]);
   const progress = getProgress(tasks);
   const completed = tasks.filter((task) => task.status === "done").length;
-  const overdue = tasks.filter((task) => task.status !== "done" && task.dueDate < today).length;
+  const overdue = today ? getOverdueCount(tasks, today) : 0;
 
   function openNew() {
     setEditing(null);
