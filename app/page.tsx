@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
   Activity, CalendarDays, Check, CheckCheck, ChevronRight,
@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { getDefaultDueDate, getOverdueCount, getProgress, getTodayLocalDate, statusLabels, type Priority, type Task, type TaskStatus } from "@/lib/tasks";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import DemoWorkspace from "@/components/demo-workspace";
 
 type Workspace = { id: string; name: string; owner_id: string; role: "owner" | "admin" | "member" };
 type Member = { id: string; email: string; displayName: string; role: string };
@@ -56,6 +57,19 @@ function TaskCard({ task, onEdit, onMove }: { task: AppTask; onEdit: (task: AppT
 }
 
 export default function Home() {
+  const [connectedMode, setConnectedMode] = useState(false);
+  const configured = Boolean(getSupabaseBrowserClient());
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("code") || window.location.hash.includes("access_token=")) setConnectedMode(true);
+  }, []);
+  if (!connectedMode || !configured) {
+    return <DemoWorkspace onConnect={configured ? () => setConnectedMode(true) : undefined} />;
+  }
+  return <ConnectedWorkspace onDemo={() => setConnectedMode(false)} />;
+}
+
+function ConnectedWorkspace({ onDemo }: { onDemo: () => void }) {
   const supabase = getSupabaseBrowserClient();
   const [session, setSession] = useState<Session | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -74,6 +88,7 @@ export default function Home() {
   const [statusFilter, setStatusFilter] = useState<TaskStatus | "all">("all");
   const [priorityFilter, setPriorityFilter] = useState<Priority | "all">("all");
   const [view, setView] = useState<"board" | "list">("board");
+  const [mineOnly, setMineOnly] = useState(false);
   const [modal, setModal] = useState<"task" | "invite" | "workspace" | null>(null);
   const [editing, setEditing] = useState<AppTask | null>(null);
   const [notice, setNotice] = useState("");
@@ -174,9 +189,10 @@ export default function Home() {
   const filtered = useMemo(() => tasks.filter((task) => {
     const term = query.trim().toLowerCase();
     return (!term || [task.title, task.description, task.assignee, task.id].some((value) => value.toLowerCase().includes(term)))
+      && (!mineOnly || task.assigneeId === user?.id)
       && (statusFilter === "all" || task.status === statusFilter)
       && (priorityFilter === "all" || task.priority === priorityFilter);
-  }), [tasks, query, statusFilter, priorityFilter]);
+  }), [tasks, query, statusFilter, priorityFilter, mineOnly, user?.id]);
   const progress = getProgress(tasks);
   const completed = tasks.filter((task) => task.status === "done").length;
   const overdue = today ? getOverdueCount(tasks, today) : 0;
@@ -274,7 +290,7 @@ export default function Home() {
 
   if (!user) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
+      <main className="connected-shell flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
         <div className="w-full max-w-[420px] rounded-xl border border-line bg-white p-7 shadow-sm">
           <div className="mb-7 flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-ink text-white"><Command size={18} /></span><span className="text-base font-semibold">BuildTogether</span></div>
           <h1 className="text-xl font-semibold tracking-tight">{authMode === "signin" ? "Welcome back" : "Create your account"}</h1>
@@ -288,13 +304,14 @@ export default function Home() {
             <button type="submit" className="h-10 w-full rounded-md bg-ink text-sm font-semibold text-white hover:bg-slate-700">{authMode === "signin" ? "Sign in" : "Create account"}</button>
           </form>
           <p className="mt-5 text-center text-xs text-muted">{authMode === "signin" ? "New to BuildTogether?" : "Already have an account?"} <button onClick={() => { setAuthMode(authMode === "signin" ? "signup" : "signin"); setError(""); setNotice(""); }} className="font-semibold text-accent hover:underline">{authMode === "signin" ? "Create an account" : "Sign in"}</button></p>
+          <button onClick={onDemo} className="mt-4 w-full text-center text-xs font-semibold text-accent hover:underline">Explore local demo</button>
         </div>
       </main>
     );
   }
 
   return (
-    <div className="min-h-screen bg-canvas">
+    <div className="connected-shell min-h-screen bg-canvas">
       <div className="flex min-h-screen">
         <aside className="hidden w-[250px] shrink-0 flex-col border-r border-line bg-white md:flex">
           <div className="flex h-[68px] items-center gap-3 border-b border-line px-5"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-ink text-white"><Command size={17} /></span><span className="text-[15px] font-semibold tracking-tight">BuildTogether</span></div>
@@ -305,16 +322,23 @@ export default function Home() {
             </select>
             <button onClick={() => { setWorkspaceName(""); setModal("workspace"); }} className="mt-2 flex w-full items-center gap-2 rounded-md px-2 py-2 text-xs text-slate-600 hover:bg-slate-50"><Plus size={14} />Create workspace</button>
           </div>
-          <nav className="mt-6 px-3"><p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[.12em] text-slate-400">Workspace</p><div className="flex items-center gap-3 rounded-md bg-indigo-50 px-3 py-2.5 text-xs font-semibold text-accent"><LayoutDashboard size={16} />Overview</div><button onClick={() => setView("list")} className="mt-1 flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-xs text-slate-600 hover:bg-slate-50"><List size={16} />My tasks</button></nav>
+          <nav className="mt-6 px-3"><p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[.12em] text-slate-400">Workspace</p><button onClick={() => { setMineOnly(false); setView("board"); }} className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-xs ${mineOnly ? "text-slate-600 hover:bg-slate-50" : "bg-indigo-50 font-semibold text-accent"}`}><LayoutDashboard size={16} />Overview</button><button onClick={() => { setMineOnly(true); setView("list"); }} className={`mt-1 flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-xs ${mineOnly ? "bg-indigo-50 font-semibold text-accent" : "text-slate-600 hover:bg-slate-50"}`}><List size={16} />My tasks</button></nav>
           <div className="mt-7 px-3"><div className="flex items-center justify-between px-3 pb-2"><p className="text-[10px] font-semibold uppercase tracking-[.12em] text-slate-400">Team members</p><span className="text-[10px] text-slate-400">{members.length}</span></div><div className="space-y-1">{members.map((member) => <div key={member.id} className="flex items-center gap-2 rounded-md px-2 py-2"><Avatar name={member.displayName} small /><span className="min-w-0 flex-1 truncate text-xs text-slate-600">{member.displayName}{member.id === user.id ? " (you)" : ""}</span><span className="text-[9px] text-slate-400">{member.role}</span></div>)}</div></div>
-          <div className="mt-auto border-t border-line p-3"><button onClick={() => setModal("invite")} className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-xs text-slate-600 hover:bg-slate-50"><Users size={16} />Invite teammates</button><button onClick={() => setNotice("Tasks and workspace membership are stored in your shared Supabase database.")} className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-xs text-slate-600 hover:bg-slate-50"><Settings2 size={16} />Workspace info</button><div className="mt-3 flex items-center gap-2 border-t border-line px-2 pt-3"><Avatar name={userName} /><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{userName}</p><p className="truncate text-[10px] text-muted">{user.email}</p></div><button aria-label="Sign out" onClick={signOut} className="rounded p-1.5 text-slate-400 hover:bg-slate-100"><LogOut size={15} /></button></div></div>
+          <div className="mt-auto border-t border-line p-3"><button onClick={() => setModal("invite")} className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-xs text-slate-600 hover:bg-slate-50"><Users size={16} />Invite teammates</button><button onClick={() => setNotice("Tasks and workspace membership are stored in your shared Supabase database.")} className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-xs text-slate-600 hover:bg-slate-50"><Settings2 size={16} />Workspace info</button><button onClick={onDemo} className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-xs text-slate-600 hover:bg-slate-50"><LayoutDashboard size={16} />Local demo</button><div className="mt-3 flex items-center gap-2 border-t border-line px-2 pt-3"><Avatar name={userName} /><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{userName}</p><p className="truncate text-[10px] text-muted">{user.email}</p></div><button aria-label="Sign out" onClick={signOut} className="rounded p-1.5 text-slate-400 hover:bg-slate-100"><LogOut size={15} /></button></div></div>
         </aside>
 
         <main className="min-w-0 flex-1">
           <header className="flex h-[68px] items-center justify-between border-b border-line bg-white px-5 md:px-8">
-            <div className="flex min-w-0 items-center gap-2"><select aria-label="Switch workspace" value={workspace?.id || ""} onChange={(event) => setWorkspace(workspaces.find((item) => item.id === event.target.value) || null)} className="max-w-[170px] truncate rounded-md border border-line bg-white px-2 py-1.5 text-xs font-medium md:hidden">{workspaces.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select><span className="hidden text-xs text-muted md:inline">{workspace?.name || "Workspace"}</span><ChevronRight size={13} className="text-slate-300" /><span className="text-xs font-semibold">Overview</span></div>
+            <div className="flex min-w-0 items-center gap-2"><select aria-label="Switch workspace" value={workspace?.id || ""} onChange={(event) => setWorkspace(workspaces.find((item) => item.id === event.target.value) || null)} className="max-w-[170px] truncate rounded-md border border-line bg-white px-2 py-1.5 text-xs font-medium md:hidden">{workspaces.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select><span className="hidden text-xs text-muted md:inline">{workspace?.name || "Workspace"}</span><ChevronRight size={13} className="text-slate-300" /><span className="text-xs font-semibold">{mineOnly ? "My tasks" : "Overview"}</span></div>
             <div className="flex items-center gap-2"><span className={`hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-medium sm:inline-flex ${realtimeConnected ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}><span className={`h-1.5 w-1.5 rounded-full ${realtimeConnected ? "bg-emerald-500" : "bg-amber-500"}`} />{realtimeConnected ? "Live sync" : "Connecting"}</span><button aria-label="Invite teammates" onClick={() => setModal("invite")} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs text-slate-600 hover:bg-slate-50"><Users size={14} /><span className="hidden sm:inline">Invite</span></button><button onClick={signOut} aria-label="Sign out" title="Sign out"><Avatar name={userName} /></button></div>
           </header>
+
+          <nav aria-label="Workspace navigation" className="flex flex-wrap gap-2 border-b border-line bg-white px-5 py-2 md:hidden">
+            <button onClick={() => { setMineOnly(false); setView("board"); }} className={`rounded-md px-3 py-2 text-xs ${!mineOnly ? "bg-indigo-50 font-semibold text-accent" : "text-muted"}`}>Overview</button>
+            <button onClick={() => { setMineOnly(true); setView("list"); }} className={`rounded-md px-3 py-2 text-xs ${mineOnly ? "bg-indigo-50 font-semibold text-accent" : "text-muted"}`}>My tasks</button>
+            <button onClick={() => { setWorkspaceName(""); setModal("workspace"); }} className="rounded-md px-3 py-2 text-xs text-muted"><Plus size={13} className="mr-1 inline" />Workspace</button>
+            <button onClick={onDemo} className="rounded-md px-3 py-2 text-xs text-muted">Local demo</button>
+          </nav>
 
           <div className="mx-auto max-w-[1440px] px-5 py-7 md:px-8 md:py-9">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-xs font-medium text-muted">{today ? new Date(today + "T12:00:00").toLocaleDateString("en-CA", { weekday: "long", year: "numeric", month: "long", day: "numeric" }) : "Your workspace"}</p><h1 className="mt-2 text-[25px] font-semibold tracking-tight text-ink">{workspace?.name || "Team workspace"}</h1><p className="mt-1.5 text-sm text-muted">Plan work together and see updates as they happen.</p></div><button onClick={openNewTask} className="inline-flex h-9 items-center justify-center gap-2 self-start rounded-md bg-ink px-3.5 text-xs font-semibold text-white shadow-sm hover:bg-slate-700"><Plus size={15} />New task</button></div>
@@ -329,7 +353,7 @@ export default function Home() {
             <section className="mt-5 rounded-lg border border-line bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-sm font-semibold">Team progress</h2><p className="mt-1 text-xs text-muted">Shared project completion</p></div><div className="flex -space-x-2">{members.slice(0, 5).map((member) => <span key={member.id} className="rounded-full border-2 border-white"><Avatar name={member.displayName} small /></span>)}</div></div><div className="mt-4 flex items-center gap-4"><div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-accent transition-all" style={{ width: `${progress}%` }} /></div><span className="w-9 text-right text-xs font-semibold tabular-nums">{progress}%</span></div></section>
 
             <section className="mt-8">
-              <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center"><div><h2 className="text-base font-semibold tracking-tight">Team tasks</h2><p className="mt-1 text-xs text-muted">Changes made by teammates appear here automatically.</p></div><div className="flex flex-wrap items-center gap-2"><div className="relative min-w-[170px] flex-1 md:flex-none"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search tasks..." className="h-9 w-full rounded-md border border-line bg-white pl-9 pr-3 text-xs outline-none focus:border-indigo-300" /></div><select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as TaskStatus | "all")} className="h-9 rounded-md border border-line bg-white px-2.5 text-xs text-slate-600"><option value="all">All statuses</option>{columns.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select><select aria-label="Filter by priority" value={priorityFilter} onChange={(event) => setPriorityFilter(event.target.value as Priority | "all")} className="h-9 rounded-md border border-line bg-white px-2.5 text-xs text-slate-600"><option value="all">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select><div className="flex h-9 rounded-md border border-line bg-white p-1"><button aria-label="Board view" onClick={() => setView("board")} className={`rounded px-2 ${view === "board" ? "bg-slate-100 text-ink" : "text-slate-400"}`}><LayoutDashboard size={15} /></button><button aria-label="List view" onClick={() => setView("list")} className={`rounded px-2 ${view === "list" ? "bg-slate-100 text-ink" : "text-slate-400"}`}><List size={15} /></button></div></div></div>
+              <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center"><div><h2 className="text-base font-semibold tracking-tight">{mineOnly ? "My tasks" : "Team tasks"}</h2><p className="mt-1 text-xs text-muted">Changes made by teammates appear here automatically.</p></div><div className="flex flex-wrap items-center gap-2"><div className="relative min-w-[170px] flex-1 md:flex-none"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search tasks..." className="h-9 w-full rounded-md border border-line bg-white pl-9 pr-3 text-xs outline-none focus:border-indigo-300" /></div><select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as TaskStatus | "all")} className="h-9 rounded-md border border-line bg-white px-2.5 text-xs text-slate-600"><option value="all">All statuses</option>{columns.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select><select aria-label="Filter by priority" value={priorityFilter} onChange={(event) => setPriorityFilter(event.target.value as Priority | "all")} className="h-9 rounded-md border border-line bg-white px-2.5 text-xs text-slate-600"><option value="all">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select><div className="flex h-9 rounded-md border border-line bg-white p-1"><button aria-label="Board view" onClick={() => setView("board")} className={`rounded px-2 ${view === "board" ? "bg-slate-100 text-ink" : "text-slate-400"}`}><LayoutDashboard size={15} /></button><button aria-label="List view" onClick={() => setView("list")} className={`rounded px-2 ${view === "list" ? "bg-slate-100 text-ink" : "text-slate-400"}`}><List size={15} /></button></div></div></div>
 
               {loadingData && <p className="mt-4 text-xs text-muted">Syncing workspace…</p>}
               {view === "board" ? <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-3">{columns.map((status) => { const items = filtered.filter((task) => task.status === status); return <div key={status} className="min-w-0"><div className="mb-3 flex items-center justify-between"><div className="flex items-center gap-2"><span className={`h-2 w-2 rounded-full ${status === "todo" ? "bg-slate-400" : status === "in-progress" ? "bg-indigo-500" : "bg-emerald-500"}`} /><h3 className="text-xs font-semibold">{statusLabels[status]}</h3><span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">{items.length}</span></div>{status === "todo" && <button onClick={openNewTask} aria-label="Add task" className="rounded p-1 text-slate-400 hover:bg-white"><Plus size={15} /></button>}</div><div className="flex min-h-[180px] flex-col gap-2.5 rounded-lg bg-[#f0f2f5] p-2.5">{items.length ? items.map((task) => <TaskCard key={task.id} task={task} onEdit={openEditTask} onMove={changeStatus} />) : <div className="flex flex-1 items-center justify-center text-xs text-slate-400">No tasks here</div>}</div></div>; })}</div> : <div className="mt-5 overflow-hidden rounded-lg border border-line bg-white"><div className="grid grid-cols-[minmax(160px,2fr)_1fr_1fr_90px] gap-3 border-b border-line bg-slate-50/70 px-4 py-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400"><span>Task</span><span>Assignee</span><span>Status</span><span>Priority</span></div>{filtered.map((task) => <div key={task.id} className="grid grid-cols-[minmax(160px,2fr)_1fr_1fr_90px] items-center gap-3 border-b border-line px-4 py-3 last:border-0"><button onClick={() => openEditTask(task)} className="truncate text-left text-xs font-medium hover:text-accent">{task.title}</button><span className="truncate text-[11px] text-slate-600">{task.assignee}</span><select aria-label={`Status for ${task.title}`} value={task.status} onChange={(event) => changeStatus(task, event.target.value as TaskStatus)} className="max-w-[120px] rounded border-0 bg-slate-50 px-2 py-1.5 text-[11px]">{columns.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select><Badge priority={task.priority} /></div>)}{!filtered.length && <p className="p-8 text-center text-xs text-muted">No tasks match your filters.</p>}</div>}
@@ -362,7 +386,13 @@ function Metric({ label, value, detail, icon }: { label: string; value: number; 
 }
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  return <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 p-4"><section role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-[480px] rounded-xl border border-line bg-white p-5 shadow-2xl"><div className="mb-5 flex items-center justify-between"><h2 className="text-base font-semibold">{title}</h2><button onClick={onClose} aria-label="Close dialog" className="rounded p-1.5 text-slate-400 hover:bg-slate-100"><X size={17} /></button></div>{children}</section></div>;
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => { dialog?.close(); };
+  }, []);
+  return <dialog ref={ref} aria-label={title} onCancel={onClose} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }} className="demo-dialog"><div className="mb-5 flex items-center justify-between"><h2 className="text-base font-semibold">{title}</h2><button onClick={onClose} aria-label="Close dialog" className="rounded p-1.5 text-slate-400 hover:bg-slate-100"><X size={17} /></button></div>{children}</dialog>;
 }
 
 function SetupScreen() {
