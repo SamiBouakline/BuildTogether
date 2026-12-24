@@ -152,10 +152,15 @@ begin
   if not found or invite_row.expires_at <= now() or invite_row.uses >= invite_row.max_uses then
     raise exception 'This invite code is invalid, expired, or has reached its use limit';
   end if;
-  insert into public.workspace_members(workspace_id, user_id, role)
-  values (invite_row.workspace_id, auth.uid(), 'member')
-  on conflict (workspace_id, user_id) do nothing;
-  update public.workspace_invites set uses = uses + 1 where id = invite_row.id;
+  if not exists (
+    select 1 from public.workspace_members
+    where workspace_id = invite_row.workspace_id and user_id = auth.uid()
+  ) then
+    insert into public.workspace_members(workspace_id, user_id, role)
+    values (invite_row.workspace_id, auth.uid(), 'member')
+    on conflict (workspace_id, user_id) do nothing;
+    update public.workspace_invites set uses = uses + 1 where id = invite_row.id;
+  end if;
   return invite_row.workspace_id;
 end;
 $$;
