@@ -54,6 +54,14 @@ describe("task helpers", () => {
     expect(getDefaultDueDate(new Date(2026, 11, 28))).toBe("2027-01-04");
   });
 
+  it("rejects impossible calendar dates but accepts leap days", () => {
+    expect(isTaskArray([{ ...sampleTasks[0], dueDate: "2024-02-29" }])).toBe(true);
+    expect(isTaskArray([{ ...sampleTasks[0], dueDate: "2026-02-29" }])).toBe(false);
+    expect(isTaskArray([{ ...sampleTasks[0], dueDate: "2026-02-31" }])).toBe(false);
+    expect(isTaskArray([{ ...sampleTasks[0], dueDate: "2026-13-01" }])).toBe(false);
+    expect(isTaskArray([{ ...sampleTasks[0], createdAt: " " }])).toBe(false);
+  });
+
   it("validates stored task data before using it", () => {
     expect(isTaskArray(sampleTasks)).toBe(true);
     expect(isTaskArray([{ ...sampleTasks[0], status: "blocked" }])).toBe(false);
