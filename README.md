@@ -1,5 +1,7 @@
 <div align="center">
 
+[![CI](https://github.com/SamiBouakline/BuildTogether/actions/workflows/ci.yml/badge.svg)](https://github.com/SamiBouakline/BuildTogether/actions/workflows/ci.yml)
+
 <img src="docs/overview.svg" alt="BuildTogether product overview and illustrated task board" width="100%" />
 
 # BuildTogether
@@ -28,6 +30,10 @@ BuildTogether brings tasks, ownership, deadlines, and team progress into one wor
 - **Team overview** with progress, completed tasks, and overdue counts.
 - **Shared workspaces** with email accounts, invite codes, and Supabase Realtime updates.
 - **Responsive layout** with mobile navigation.
+
+## Architecture
+
+The [architecture guide](ARCHITECTURE.md) explains the local-first demo, Supabase-backed collaboration path, authentication, database policies, and realtime synchronization boundaries.
 
 ## Quick start
 
