@@ -22,6 +22,21 @@ export const statusLabels: Record<TaskStatus, string> = {
 const validStatuses: TaskStatus[] = ["todo", "in-progress", "done"];
 const validPriorities: Priority[] = ["Low", "Medium", "High"];
 
+function isDateOnly(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (year < 1 || month < 1 || month > 12) return false;
+
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return day >= 1 && day <= daysInMonth[month - 1];
+}
+
 export function isTask(value: unknown): value is Task {
   if (!value || typeof value !== "object") return false;
   const task = value as Record<string, unknown>;
@@ -32,9 +47,9 @@ export function isTask(value: unknown): value is Task {
     validStatuses.includes(task.status as TaskStatus) &&
     validPriorities.includes(task.priority as Priority) &&
     typeof task.assignee === "string" &&
-    typeof task.dueDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(task.dueDate) &&
+    isDateOnly(task.dueDate) &&
     typeof task.project === "string" &&
-    typeof task.createdAt === "string"
+    typeof task.createdAt === "string" && task.createdAt.trim().length > 0
   );
 }
 
